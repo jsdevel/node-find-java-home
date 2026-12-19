@@ -15,47 +15,32 @@
 
 'use strict';
 
-describe('find-java-home', function(){
-  const sut = require('./');
+const assert = require('node:assert/strict');
+const test = require('node:test');
+const { promisify } = require('node:util');
+const findJavaHome = require('./');
+const resolveHome = promisify(findJavaHome);
 
-  before(function(){
+delete process.env.JAVA_HOME;
+
+test('find-java-home is a function', () => {
+  assert.equal(typeof findJavaHome, 'function');
+});
+
+test('finds Java home', async () => {
+  assert.ok(await resolveHome());
+});
+
+test('ignores an invalid JAVA_HOME', async () => {
+  const expected = await resolveHome();
+  process.env.JAVA_HOME = '/foo';
+  try {
+    assert.equal(await resolveHome(), expected);
+  } finally {
     delete process.env.JAVA_HOME;
-  });
+  }
+});
 
-  it('is a function', function(){
-    sut.should.be.type('function');
-  });
-
-  it('should find java home', function(done){
-    sut(function(err, home){
-      done(err);
-    });
-  });
-
-  describe('when JAVA_HOME is set incorrectly', function(){
-    let resolvedHome;
-
-    before(function(done){
-      sut(function(err, home){
-        resolvedHome = home;
-        process.env.JAVA_HOME = '/foo';
-        done(err);
-      });
-    });
-
-    it('should find java home', function(done){
-      sut(function(err, home){
-        home.should.equal(resolvedHome);
-        done(err);
-      });
-    });
-  });
-
-  describe('when given options', function() {
-    it('should still java home', function(done) {
-      sut({allowJre: true}, function(err, home) {
-        done(err);
-      });
-    });
-  });
+test('finds Java home with allowJre enabled', async () => {
+  assert.ok(await resolveHome({ allowJre: true }));
 });
